@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://sinasalehiamiri4-rgb.github.io/tracker/sitemap.xml
