@@ -1,4 +1,3 @@
-# مسیر در ریپو: .github/workflows/update-feed.yml
 name: update-feed
 on:
   schedule: [{cron: '*/30 * * * *'}]
@@ -8,12 +7,16 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-latest
+    env:
+      SITE: https://sinasalehiamiri4-rgb.github.io/tracker/
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 20}
       - run: node update-feed.mjs
+      - run: node scripts/agents.mjs
       - run: |
           git config user.name "feed-bot"; git config user.email "bot@users.noreply.github.com"
           git add -A
           git diff --cached --quiet || (git commit -m "update feed" && git push)
+      - run: node scripts/agents.mjs --fail-if-unhealthy
