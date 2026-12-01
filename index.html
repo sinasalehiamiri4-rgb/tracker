@@ -690,6 +690,17 @@ input:focus,select:focus,textarea:focus{box-shadow:inset 0 2px 8px rgba(0,0,0,.4
 @media (max-width:700px){.card,.sg,.r,.mn{transform:none}body::before,body::after{opacity:.4;filter:blur(50px)}.btn,.chip,.tab{box-shadow:0 3px 0 rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25)}}
 @media (prefers-reduced-motion:reduce){body::before,body::after{animation:none}.card,.sg,.r,.mn,.btn,.chip,.tab{transition:none;transform:none!important}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){header,.menubox,.box,.sheet,.foot,.hero,.st,.seg,.spill,.tabs,.bar{background:rgba(24,26,38,.95)!important}}
+:root{--muted:#b4bccb}
+:focus-visible{outline:3px solid #8b7bff!important;outline-offset:2px;border-radius:8px}
+.msec,#nfSec,#schedSec,#sgSec{content-visibility:auto;contain-intrinsic-size:auto 640px}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;scroll-behavior:auto!important}}
+#agD{margin:auto}#agD ul{padding:0 18px;max-height:46vh;overflow:auto}#agD h3{margin:0 0 8px}
+#agB{position:fixed;inset:auto auto 16px 16px;z-index:50;padding:10px 14px;border-radius:14px;border:1px solid var(--gl-line);color:#fff;font:inherit;cursor:pointer}
+#agD{max-width:min(520px,92vw);width:100%;border:1px solid var(--gl-line);border-radius:18px;background:linear-gradient(145deg,rgba(40,42,60,.92),rgba(16,18,28,.96));color:#fff;font-family:inherit;padding:18px;box-shadow:0 30px 70px #000a;outline:none}
+#agD::backdrop{background:#000a;backdrop-filter:blur(4px)}
+#agD input[type=text]{width:100%;margin:8px 0;padding:10px;border-radius:10px;color:#fff;font:inherit;box-sizing:border-box}
+#agD button{padding:8px 12px;border-radius:10px;border:1px solid var(--gl-line);background:rgba(255,255,255,.08);color:#fff;font:inherit;cursor:pointer;margin:4px 2px}
+#agD button.on{background:var(--grad)}#agD li{margin:8px 0;list-style:none}#agD small{opacity:.75}
 </style>
 <script id="glass3d-js">/* تیلت سه‌بعدی ملایم با موس (فقط دسکتاپ) */
 (()=>{if(!matchMedia('(hover:hover) and (pointer:fine)').matches||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
@@ -2111,6 +2122,65 @@ let q=0;window.addEventListener('scroll',()=>{if(q)return;q=requestAnimationFram
 spy();
 })();
 </script>
-<script src="agents.js" defer data-api=""></script>
+<script>window.AGENTS_API='';/* آدرس Worker برای ایجنت‌های AI؛ خالی = فقط ایجنت‌های محلی رایگان */</script>
+<script id="agents">/* ایجنت‌های داخل سایت: حالت محلی (رایگان، بدون ارسال داده) + حالت AI (فقط اگه Worker تنظیم شده باشه) */
+(()=>{const API=(window.AGENTS_API||'').replace(/\/$/,'');
+const E=(t,p,...c)=>{const e=document.createElement(t);Object.assign(e,p||{});e.append(...c);return e};
+let feed=null,cfg={search:1,recommend:1,summary:1,personal:1},mode='lrec',tok=sessionStorage.getItem('anitracker_admin')||'';
+const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g,' ').trim();
+const mine=()=>{try{return typeof list!=='undefined'&&Array.isArray(list)?list:[]}catch(e){return[]}};
+const pool=()=>feed?[...feed.season,...feed.today,...feed.recent].filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i):[];
+const have=()=>{const s=[...new Set(mine().map(x=>norm(x.name)).filter(Boolean))];return t=>{const n=norm(t);return s.some(k=>n===k||n.includes(k)||k.includes(n))}};
+const fa=n=>Number(n).toLocaleString('fa-IR');
+const when=ms=>ms?new Date(ms).toLocaleString('fa-IR',{weekday:'long',hour:'2-digit',minute:'2-digit'}):'';
+const row=(t,s)=>E('li',{},E('b',{textContent:t}),E('br'),E('small',{textContent:s}));
+const MODES={lrec:'پیشنهاد برای تو',lsea:'جست‌وجو در فید',lmy:'وضعیت لیست من'};
+const AI={search:'جست‌وجوی AI',recommend:'پیشنهاد AI',summary:'خلاصه AI'};
+const inp=E('input',{type:'text',maxLength:300,placeholder:'اسم یا توضیح (برای «لیست من» لازم نیست)'}),per=E('input',{type:'checkbox'}),out=E('div',{role:'status'}),tabs=E('div'),adm=E('div');
+const perL=E('label',{},per,' استفاده از لیست من ',E('small',{textContent:'(فقط نام‌ها همین یک‌بار برای AI فرستاده می‌شن؛ ذخیره نمی‌شن)'}));
+const say=(...n)=>out.replaceChildren(...n);
+function local(q){
+ if(mode==='lmy'){const l=mine(),by={},ST={watching:'در حال تماشا',later:'بعداً',done:'دیده‌شده'};l.forEach(x=>{const k=x.state||'watching';by[k]=(by[k]||0)+1});
+  const up=l.filter(x=>x.target>Date.now()&&!x.finished).sort((a,b)=>a.target-b.target).slice(0,5);
+  return[E('p',{textContent:'مجموع: '+fa(l.length)+' — '+Object.entries(by).map(([k,v])=>(ST[k]||k)+': '+fa(v)).join(' | ')}),up.length?E('ul',{},...up.map(x=>row(x.name,'قسمت بعدی: '+when(x.target)))):E('small',{textContent:'قسمتِ نزدیکی توی لیستت نیست.'})]}
+ if(!feed)return[E('small',{textContent:'فید هنوز لود نشده؛ بعد از اجرای workflow پر می‌شه.'})];
+ const h=have(),n=norm(q);let p=pool();
+ if(mode==='lsea'){if(!n)return[E('small',{textContent:'یه اسم بنویس.'})];p=p.filter(x=>norm(x.title).includes(n))}
+ else{p=p.filter(x=>!h(x.title));if(n)p=p.filter(x=>norm(x.title).includes(n));p.sort((a,b)=>b.score-a.score)}
+ p=p.slice(0,8);return p.length?[E('ul',{},...p.map(x=>row(x.title,'امتیاز '+fa(x.score)+(x.target>Date.now()?' • '+when(x.target):'')+(h(x.title)?' • توی لیستته':''))))]:[E('small',{textContent:'چیزی پیدا نشد.'})]}
+const prof=()=>mine().slice(0,60).map(x=>x.name+' ['+(x.type||'')+(x.state?'/'+x.state:'')+']').join('; ').slice(0,1500);
+async function go(){const q=inp.value.trim();if(mode[0]==='l')return say(...local(q));if(!q)return;say(E('small',{textContent:'در حال فکر کردن...'}));
+ try{const r=await fetch(API+'/agent/'+mode.slice(3),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q,profile:per.checked&&cfg.personal&&mode!=='ai-summary'?prof():''})}),j=await r.json();
+  if(!r.ok)return say(E('small',{textContent:j.error==='rate limit'?'سقف درخواست ساعتی پر شد.':j.error==='agent disabled'?'این ایجنت خاموشه.':'خطا، دوباره امتحان کن.'}));
+  say(j.items?E('ul',{},...j.items.map(x=>row(x.title,x.why))):E('p',{textContent:j.summary}))}catch(e){say(E('small',{textContent:'اتصال برقرار نشد.'}))}}
+const draw=()=>{const m={...MODES};if(API)for(const k in AI)if(cfg[k])m['ai-'+k]=AI[k];if(!m[mode])mode='lrec';
+ tabs.replaceChildren(...Object.keys(m).map(k=>E('button',{type:'button',textContent:m[k],className:k===mode?'on':'',onclick:()=>{mode=k;say();draw()}})));perL.hidden=!(mode==='ai-search'||mode==='ai-recommend')};
+const dlg=E('dialog',{id:'agD','aria-label':'دستیار'},E('h3',{textContent:'دستیار'}),tabs,inp,perL,E('div',{},E('button',{type:'button',textContent:'بپرس',onclick:go}),E('button',{type:'button',textContent:'بستن',onclick:()=>dlg.close()})),out,adm);
+inp.onkeydown=e=>{if(e.key==='Enter')go()};inp.setAttribute('aria-label','ورودی دستیار');
+async function admin(){if(!API)return;if(!tok){tok=prompt('توکن مدیر:')||'';if(!tok)return;sessionStorage.setItem('anitracker_admin',tok)}
+ const H={Authorization:'Bearer '+tok,'Content-Type':'application/json'},r=await fetch(API+'/admin/config',{headers:H});
+ if(!r.ok){sessionStorage.removeItem('anitracker_admin');tok='';return adm.replaceChildren(E('small',{textContent:'دسترسی رد شد.'}))}
+ const c=await r.json();adm.replaceChildren(E('hr'),...Object.keys(c).map(k=>E('label',{style:'display:block'},E('input',{type:'checkbox',checked:!!c[k],onchange:async e=>{c[k]=e.target.checked?1:0;await fetch(API+'/admin/config',{method:'POST',headers:H,body:JSON.stringify(c)});cfg=c;draw()}}),' '+k)))}
+addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&e.key==='A'&&API){dlg.showModal();admin()}});
+const btn=E('button',{id:'agB',type:'button',textContent:'🤖 دستیار',onclick:()=>{dlg.showModal();inp.focus()}});
+const ready=()=>{draw();document.body.append(btn,dlg)};
+fetch('feed.json?'+Math.floor(Date.now()/3e5)).then(r=>r.ok?r.json():null).then(j=>{feed=j&&j.season?j:null}).catch(()=>{});
+if(API)fetch(API+'/config').then(r=>r.json()).then(c=>{cfg=c}).catch(()=>{}).finally(ready);else ready();
+/* خلاصه‌ی روزانه و تقویم توی فوتر */
+fetch('digest.json').then(r=>r.ok?r.json():null).then(d=>{const f=document.querySelector('footer .fin');if(!d||!f)return;
+ const p=E('p',{style:'margin:8px 0;opacity:.85'},E('span',{textContent:'امروز '+fa(d.counts.today)+' قسمت پخش می‌شه'+(d.top&&d.top[0]?' — برترین: '+d.top[0].title:'')+' • '}),E('a',{href:'calendar.ics',download:'AniTracker.ics',textContent:'دانلود تقویم پخش'}));f.append(p)}).catch(()=>{});
+})();
+</script>
+<script id="a11y">/* دسترسی‌پذیری و سرعت: alt و برچسب خودکار، نقش دیالوگ، lazy-load */
+(()=>{const fix=()=>{
+ document.querySelectorAll('.modal').forEach(m=>{if(!m.hasAttribute('role')){m.setAttribute('role','dialog');m.setAttribute('aria-modal','true')}});
+ document.querySelectorAll('img').forEach(i=>{if(!i.hasAttribute('decoding'))i.decoding='async';
+  if(!i.alt){const c=i.closest('.card,.sg,.r,.mn,.hin,.sheet,.hero'),t=c&&c.querySelector('.title,b,h1,h3');if(t&&t.textContent.trim())i.alt=t.textContent.trim().slice(0,80)}});
+ document.querySelectorAll('input:not([type=checkbox]):not([type=hidden]),select,textarea').forEach(e=>{
+  if(e.getAttribute('aria-label')||e.labels&&e.labels.length)return;const l=e.placeholder||e.title||(e.options&&e.options[0]&&e.options[0].textContent)||e.id;if(l)e.setAttribute('aria-label',l)});
+ document.querySelectorAll('button:not([aria-label])').forEach(b=>{if(!b.textContent.trim()&&b.title)b.setAttribute('aria-label',b.title)})};
+let t;const go=()=>{clearTimeout(t);t=setTimeout(fix,200)};fix();
+new MutationObserver(go).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['src']})})();
+</script>
 </body>
 </html>
